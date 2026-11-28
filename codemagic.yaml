@@ -1,0 +1,68 @@
+workflows:
+  ios-ipa:
+    name: Build DeltaForceImporter IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: com.yg.dfimporter
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Install xcodegen
+        script: |
+          brew install xcodegen || true
+          xcodegen --version
+
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project DeltaForceImporter.xcodeproj
+
+      - name: Build (no codesign)
+        script: |
+          xcodebuild \
+            -project DeltaForceImporter.xcodeproj \
+            -scheme DeltaForceImporter \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            ARCHS=arm64 \
+            build
+
+      - name: Inject entitlements + package IPA
+        script: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/DeltaForceImporter.app"
+          ls -la "$APP"
+          BIN="$APP/DeltaForceImporter"
+          ENT="DeltaForceImporter/DeltaForceImporter.entitlements"
+          brew install ldid 2>/dev/null || true
+          ldid -S"$ENT" "$BIN" || echo "ldid 失败（可接受，签名时重新注入）"
+          ldid -e "$BIN" | head -20 || true
+          rm -rf Payload DeltaForceImporter.ipa
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -qr DeltaForceImporter.ipa Payload
+          ls -lh DeltaForceImporter.ipa
+
+    artifacts:
+      - DeltaForceImporter.ipa
+
+    publishing:
+      email:
+        recipients:
+          - WMR666289@users.noreply.github.com
+        notify:
+          success: true
+          failure: true
