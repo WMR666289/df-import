@@ -1,0 +1,52 @@
+name: DeltaForceImporter
+options:
+  bundleIdPrefix: com.yg
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+
+targets:
+  DeltaForceImporter:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: DeltaForceImporter
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+          - "*-Bridging-Header.h"
+    info:
+      path: DeltaForceImporter/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yg.dfimporter
+        PRODUCT_NAME: DeltaForceImporter
+        CODE_SIGN_ENTITLEMENTS: DeltaForceImporter/DeltaForceImporter.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: DeltaForceImporter/DeltaForceImporter-Bridging-Header.h
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ARCHS: "arm64"
+        ONLY_ACTIVE_ARCH: "NO"
+        ENABLE_BITCODE: "NO"
+        CLANG_ENABLE_MODULES: "YES"
+        ALWAYS_SEARCH_USER_PATHS: "NO"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/DeltaForceImporter"
+        OTHER_LDFLAGS: "-ObjC"
+
+schemes:
+  DeltaForceImporter:
+    build:
+      targets:
+        DeltaForceImporter: all
+    run:
+      config: Release
+    archive:
+      config: Release
