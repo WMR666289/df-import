@@ -29,6 +29,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: DeltaForceImporter/DeltaForceImporter.entitlements
         SWIFT_OBJC_BRIDGING_HEADER: DeltaForceImporter/DeltaForceImporter-Bridging-Header.h
         SWIFT_VERSION: "5.0"
+        # 不签名，交给 ldid 注入 entitlements，之后侧载工具会重签
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
         CODE_SIGN_IDENTITY: ""
@@ -37,9 +38,10 @@ targets:
         ONLY_ACTIVE_ARCH: "NO"
         ENABLE_BITCODE: "NO"
         CLANG_ENABLE_MODULES: "YES"
-        ALWAYS_SEARCH_USER_PATHS: "NO"
         HEADER_SEARCH_PATHS: "$(SRCROOT)/DeltaForceImporter"
         OTHER_LDFLAGS: "-ObjC"
+        # 关键：允许 dlopen 私有库 / 用私有 API
+        GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) DEBUG=0"
 
 schemes:
   DeltaForceImporter:
