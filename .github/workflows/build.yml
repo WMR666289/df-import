@@ -1,0 +1,72 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-13
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show tree
+        run: find . -type f -not -path './.git/*' | sort
+
+      - name: Install tools
+        run: |
+          brew install xcodegen || true
+          brew install ldid || true
+          xcodegen --version
+
+      - name: Generate project
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project DeltaForceImporter.xcodeproj || true
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project DeltaForceImporter.xcodeproj \
+            -scheme DeltaForceImporter \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            ARCHS=arm64 \
+            build 2>&1 | tee build.log | tail -100
+
+      - name: Package IPA
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/DeltaForceImporter.app"
+          ls -la "$APP"
+          BIN="$APP/DeltaForceImporter"
+          ENT="DeltaForceImporter/DeltaForceImporter.entitlements"
+          ldid -S"$ENT" "$BIN" || echo "ldid 失败，尝试 ad-hoc"
+          ldid -e "$BIN" | head -25 || true
+          rm -rf Payload DeltaForceImporter.ipa
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -qr DeltaForceImporter.ipa Payload
+          ls -lh DeltaForceImporter.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeltaForceImporter-ipa
+          path: DeltaForceImporter.ipa
+          retention-days: 30
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
+          if-no-files-found: ignore
