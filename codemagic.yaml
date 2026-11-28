@@ -2,10 +2,9 @@ workflows:
   ios-ipa:
     name: Build DeltaForceImporter IPA
     instance_type: mac_mini_m2
-    max_build_duration: 30
+    max_build_duration: 40
     environment:
       xcode: latest
-      cocoapods: default
       vars:
         BUNDLE_ID: com.yg.dfimporter
     triggering:
@@ -27,6 +26,7 @@ workflows:
 
       - name: Build (no codesign)
         script: |
+          set -e
           xcodebuild \
             -project DeltaForceImporter.xcodeproj \
             -scheme DeltaForceImporter \
@@ -48,8 +48,9 @@ workflows:
           BIN="$APP/DeltaForceImporter"
           ENT="DeltaForceImporter/DeltaForceImporter.entitlements"
           brew install ldid 2>/dev/null || true
-          ldid -S"$ENT" "$BIN" || echo "ldid 失败（可接受，签名时重新注入）"
-          ldid -e "$BIN" | head -20 || true
+          ldid -S"$ENT" "$BIN" || echo "ldid 失败（侧载时还会重新签名）"
+          echo "--- 注入后的 entitlements ---"
+          ldid -e "$BIN" || true
           rm -rf Payload DeltaForceImporter.ipa
           mkdir -p Payload
           cp -r "$APP" Payload/
@@ -58,11 +59,4 @@ workflows:
 
     artifacts:
       - DeltaForceImporter.ipa
-
-    publishing:
-      email:
-        recipients:
-          - WMR666289@users.noreply.github.com
-        notify:
-          success: true
-          failure: true
+      - build/Build/Products/Release-iphoneos/DeltaForceImporter.app
